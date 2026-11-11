@@ -190,8 +190,13 @@ for (ci in seq_along(chunks)) {
     prev <- new.env(); load(chunk.file, envir=prev)
     if (!identical(prev$chunk.genes, chunk.genes))
       stop(chunk.file, " holds different genes (chunk size or gene list changed); delete ", chunk.dir, " to start over")
-    cat(sprintf("chunk %d/%d already saved, skipping\n", ci, length(chunks)))
-    next
+    n.prev.failed <- sum(is.na(prev$chunk.R2))
+    if (n.prev.failed == 0) {
+      cat(sprintf("chunk %d/%d already saved, skipping\n", ci, length(chunks)))
+      next
+    }
+    # a chunk saved with failed genes is refit, so fixing the cause and rerunning recovers them
+    cat(sprintf("chunk %d/%d was saved with %d failed genes, refitting\n", ci, length(chunks), n.prev.failed))
   }
   res <- vector("list", length(idx))
   todo <- seq_along(idx)
