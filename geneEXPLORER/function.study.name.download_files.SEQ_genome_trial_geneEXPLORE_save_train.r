@@ -53,7 +53,19 @@ if (split.strategy == "purity") {
   sample.id <- sample.id[keep]; patient.id <- patient.id[keep]; purity <- purity[keep]
   stopifnot(!any(duplicated(patient.id)))                       # one tumor per patient, so bins can't split a patient
   purity.foldid <- ceiling(rank(purity, ties.method="first") * 10 / length(purity))  # 1 = lowest purity
-  print(tapply(purity, purity.foldid, range))
+  purity.bin.range <- do.call(rbind, tapply(purity, purity.foldid, range))         # rows = bins, cols = min/max
+  colnames(purity.bin.range) <- c("min", "max")
+  print(purity.bin.range)
+}
+
+# Per-fold R^2 (purity mode): squared correlation of out-of-fold predictions with observed
+# expression *within* each purity bin, so between-bin (purity-driven) variation does not count.
+# 0 when predictions are constant within a bin, matching the pooled-R^2 convention below.
+fold.r2 <- function(pred, y, foldid) {
+  sapply(sort(unique(foldid)), function(f) {
+    i <- foldid == f
+    if (var(pred[i]) == 0 || var(y[i]) == 0) 0 else cor(pred[i], y[i])^2
+  })
 }
 
 dup.tf <- duplicated(patient.id)|duplicated(patient.id, fromLast=TRUE)
@@ -126,9 +138,11 @@ fn.cv.R2 <- function(seq.num, k) {
       } else {
         R2 <- 0
       }
+      fR2 <- if (split.strategy == "purity") fold.r2(cv.fit$fit.preval[,id], y, foldid) else NULL
     } else {
-      
+
       sR2 <- rep(0, ny)
+      fR2.rows <- vector("list", ny)
       for(i in 1:ny) {
         y.m <- as.numeric(y[,i])
         cv.fit <- cv.glmnet(x, y.m, keep=TRUE, alpha=0.5, foldid=foldid)
@@ -139,12 +153,14 @@ fn.cv.R2 <- function(seq.num, k) {
         } else {
           sR2[i] <- 0
         }
-        
-      } 
+        if (split.strategy == "purity") fR2.rows[[i]] <- fold.r2(cv.fit$fit.preval[,id], y.m, foldid)
+
+      }
       R2 <- max(sR2)
+      fR2 <- fR2.rows[[which.max(sR2)]]   # per-fold R^2 of the same row whose pooled R^2 is reported
     }
     names(R2) <- sub.gene.list[curi]
-    list(cv.fit=cv.fit, R2=R2)
+    list(cv.fit=cv.fit, R2=R2, fold.R2=fR2)
     }, mc.cores=n.cores)
   #save(test.R2, file=paste("test.R2.GSE39004.m.meth.ngene=",length(test.R2),".testR2.Rdata",sep=""))
   save(cv.R2.all.probe.result, file=paste("cv.R2.",study,".",c(enhancer.range/1000000),"M.expression.enet.0.5.m.meth",run.tag,".",k,"th.running.Rdata",sep=""))
@@ -154,6 +170,10 @@ all.cv.R2 <- rep(NA,length(gene.list2))
 names(all.cv.R2) <- gene.list2
 train.models <- vector("list", length=length(gene.list2))
 names(train.models) <- gene.list2
+if (split.strategy == "purity") {
+  all.fold.R2 <- matrix(NA_real_, nrow=length(gene.list2), ncol=nfolds,
+                        dimnames=list(gene.list2, paste0("bin", 1:nfolds)))  # bin1 = lowest purity
+}
 seq.num <- 1: length(gene.list2)
 
 k<-1
@@ -168,6 +188,10 @@ while(length(seq.num) !=0 && k <= max.retries) {
    
   all.cv.R2[match(names(R2), names(all.cv.R2))] <- R2
   train.models[match(names(R2), names(all.cv.R2))] <- cv.fits
+  if (split.strategy == "purity") {
+    ok <- !sapply(cv.R2.all.probe.result, function(x) is.null(x$fold.R2))
+    all.fold.R2[names(R2), ] <- do.call(rbind, lapply(cv.R2.all.probe.result[ok], function(x) x$fold.R2))
+  }
   k <- k+1
   seq.num <- which(is.na(all.cv.R2))
   
@@ -176,7 +200,12 @@ while(length(seq.num) !=0 && k <= max.retries) {
 all.cv.R2 <- all.cv.R2[!is.na(all.cv.R2)]
 #pred.gene.exp <- pred.gene.exp[!is.na(all.cv.R2), ]
 n <- ncol(data$meth)
-save(list=c('all.cv.R2', 'train.models'), file=paste("cv.R2.",study,".",c(enhancer.range/1000000),"M.expression.enet.0.5.m.meth",run.tag,".train.models.Rdata",sep="")) 
+saved.objects <- c('all.cv.R2', 'train.models')
+if (split.strategy == "purity") {
+  all.fold.R2 <- all.fold.R2[names(all.cv.R2), , drop=FALSE]
+  saved.objects <- c(saved.objects, 'all.fold.R2', 'purity.bin.range')
+}
+save(list=saved.objects, file=paste("cv.R2.",study,".",c(enhancer.range/1000000),"M.expression.enet.0.5.m.meth",run.tag,".train.models.Rdata",sep="")) 
 
 #fit <- train.models[[which(names(train.models) == "CHMP1B")]]
 
