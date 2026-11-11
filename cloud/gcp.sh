@@ -41,7 +41,12 @@ upload)
 run)
   M=function.study.name.download_files.SEQ_genome_trial_geneEXPLORE_save_train.r
   # setsid + </dev/null fully detach the job, so ssh returns at once and a dropped connection can't stop it
-  "${SSH[@]}" "cd ~/geneEXPLORER && setsid nohup sh -c 'GENEEXPLORE_CORES=$CORES Rscript $M > run_full_random.log 2>&1; GENEEXPLORE_CORES=$CORES GENEEXPLORE_SPLIT=purity Rscript $M > run_full_purity.log 2>&1' < /dev/null > /dev/null 2>&1 &"
+  # SPLITS picks which runs, one after another (default: both original runs); e.g. SPLITS=tumor ./cloud/gcp.sh run
+  JOBS=""
+  for s in ${SPLITS:-random purity}; do JOBS="$JOBS GENEEXPLORE_CORES=$CORES GENEEXPLORE_SPLIT=$s Rscript $M > run_full_$s.log 2>&1;"; done
+  # AUTO_STOP=1 shuts the VM down when the runs end (stops compute billing; the disk and results are kept)
+  [ "${AUTO_STOP:-0}" = 1 ] && JOBS="$JOBS sudo poweroff"
+  "${SSH[@]}" "cd ~/geneEXPLORER && setsid nohup sh -c '$JOBS' < /dev/null > /dev/null 2>&1 &"
   echo "started; check with: $0 status" ;;
 reset)
   # Remove chunk checkpoints, results and logs from a failed run so the next run starts fresh.

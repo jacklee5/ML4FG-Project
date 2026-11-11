@@ -13,10 +13,12 @@ n.cores     <- as.integer(Sys.getenv("GENEEXPLORE_CORES", "4"))   # authors used
 max.genes   <- as.integer(Sys.getenv("GENEEXPLORE_MAX_GENES", "0")) # 0 = all genes; e.g. 20 for a smoke test
 max.retries <- 3                                                    # stop retrying genes that keep failing
 # Fold strategy: "random" = authors' patient-grouped random 10-fold CV (default);
-# "purity" = scored primary tumors only, folds = 10 contiguous bins of CPE tumor purity
+# "purity" = scored primary tumors only, folds = 10 contiguous bins of CPE tumor purity;
+# "tumor"  = same scored primary tumors as "purity", but the authors' random folds (control that
+#            separates the effect of dropping normals from the effect of purity-binned folds)
 split.strategy <- Sys.getenv("GENEEXPLORE_SPLIT", "random")
-stopifnot(split.strategy %in% c("random", "purity"))
-run.tag <- if (split.strategy == "purity") ".purity" else ""        # keeps outputs from overwriting each other
+stopifnot(split.strategy %in% c("random", "purity", "tumor"))
+run.tag <- if (split.strategy == "random") "" else paste0(".", split.strategy)        # keeps outputs from overwriting each other
 # Genes are trained and saved in chunks so memory stays bounded and an interrupted run resumes
 # from the last saved chunk (all 13,982 full cv.glmnet objects need ~16 GB if held at once).
 chunk.size  <- as.integer(Sys.getenv("GENEEXPLORE_CHUNK", "500"))
@@ -47,12 +49,12 @@ load(paste("probe.per.promoter_",study,".Rdata", sep=""))
 sample.id<-colnames(data$meth)
 patient.id <- substr(sample.id, 1, 12)
 
-if (split.strategy == "purity") {
+if (split.strategy != "random") {
   # CPE consensus purity (Aran et al. 2015, via TCGAbiolinks::Tumor.purity)
   purity.tab <- read.csv(paste("purity_CPE_", study, ".csv", sep=""), stringsAsFactors=FALSE)
   purity <- purity.tab$CPE[match(sample.id, substr(purity.tab$Sample.ID, 1, 15))]
   keep <- substr(sample.id, 14, 15) == "01" & !is.na(purity)    # drop normals, metastases, unscored tumors
-  cat("purity split: keeping", sum(keep), "of", length(keep), "samples\n")
+  cat(split.strategy, "split: keeping", sum(keep), "of", length(keep), "samples\n")
   data$meth <- data$meth[, keep]
   data$gene.exp <- data$gene.exp[, keep, drop=FALSE]
   sample.id <- sample.id[keep]; patient.id <- patient.id[keep]; purity <- purity[keep]
@@ -63,7 +65,7 @@ if (split.strategy == "purity") {
   print(purity.bin.range)
 }
 
-# Per-fold R^2 (purity mode): squared correlation of out-of-fold predictions with observed
+# Per-bin R^2 (purity and tumor modes; in tumor mode the bins are only used for scoring): squared correlation of out-of-fold predictions with observed
 # expression *within* each purity bin, so between-bin (purity-driven) variation does not count.
 # 0 when predictions are constant within a bin, matching the pooled-R^2 convention below.
 fold.r2 <- function(pred, y, foldid) {
@@ -143,7 +145,7 @@ fn.cv.R2 <- function(seq.num, k) {
       } else {
         R2 <- 0
       }
-      fR2 <- if (split.strategy == "purity") fold.r2(cv.fit$fit.preval[,id], y, foldid) else NULL
+      fR2 <- if (split.strategy != "random") fold.r2(cv.fit$fit.preval[,id], y, purity.foldid) else NULL
       best.fit <- cv.fit
     } else {
 
@@ -159,7 +161,7 @@ fn.cv.R2 <- function(seq.num, k) {
         } else {
           sR2[i] <- 0
         }
-        if (split.strategy == "purity") fR2.rows[[i]] <- fold.r2(cv.fit$fit.preval[,id], y.m, foldid)
+        if (split.strategy != "random") fR2.rows[[i]] <- fold.r2(cv.fit$fit.preval[,id], y.m, purity.foldid)
         if (i == 1 || sR2[i] > max(sR2[seq_len(i-1)])) best.fit <- cv.fit  # model of the reported row
 
       }
@@ -209,7 +211,7 @@ for (ci in seq_along(chunks)) {
   }
   chunk.R2 <- setNames(sapply(res, function(r) if (is.null(r)) NA_real_ else r$R2), chunk.genes)
   chunk.models <- setNames(lapply(res, function(r) r$model), chunk.genes)
-  chunk.fold.R2 <- if (split.strategy == "purity")
+  chunk.fold.R2 <- if (split.strategy != "random")
     do.call(rbind, lapply(res, function(r) if (is.null(r)) rep(NA_real_, nfolds) else r$fold.R2)) else NULL
   tmp <- paste(chunk.file, ".tmp", sep="")             # write then rename, so a crash never leaves a half-written chunk
   save(chunk.genes, chunk.R2, chunk.models, chunk.fold.R2, file=tmp)
@@ -229,14 +231,14 @@ for (ci in seq_along(chunks)) {
   e <- new.env(); load(file.path(chunk.dir, sprintf("chunk_%04d.Rdata", ci)), envir=e)
   all.cv.R2 <- c(all.cv.R2, e$chunk.R2)
   train.models <- c(train.models, e$chunk.models)
-  if (split.strategy == "purity") fold.list[[ci]] <- e$chunk.fold.R2
+  if (split.strategy != "random") fold.list[[ci]] <- e$chunk.fold.R2
 }
 ok <- !is.na(all.cv.R2)
 all.cv.R2 <- all.cv.R2[ok]
 train.models <- train.models[ok]   # per gene: lambda.min, coef (nonzero CpG weights + intercept), n.probes
 n <- ncol(data$meth)
 saved.objects <- c('all.cv.R2', 'train.models')
-if (split.strategy == "purity") {
+if (split.strategy != "random") {
   all.fold.R2 <- do.call(rbind, fold.list)[ok, , drop=FALSE]
   dimnames(all.fold.R2) <- list(names(all.cv.R2), paste0("bin", 1:nfolds))  # bin1 = lowest purity
   saved.objects <- c(saved.objects, 'all.fold.R2', 'purity.bin.range')
