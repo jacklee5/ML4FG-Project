@@ -1,0 +1,12 @@
+# TCGA / GEO data downloads (multi-GB)
+geneEXPLORER/HumanMethylation450_*
+geneEXPLORER/HiSeqV2_*
+*.gz
+# R outputs and machine-local settings
+*.Rdata
+*.rds
+*.log
+.Renviron
+.Rhistory
+.RData
+.DS_Store
