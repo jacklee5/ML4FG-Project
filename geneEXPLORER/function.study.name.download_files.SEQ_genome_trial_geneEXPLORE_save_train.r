@@ -12,6 +12,11 @@ study <- "BRCA"
 n.cores     <- as.integer(Sys.getenv("GENEEXPLORE_CORES", "4"))   # authors used 50; keep low on a 16 GB laptop
 max.genes   <- as.integer(Sys.getenv("GENEEXPLORE_MAX_GENES", "0")) # 0 = all genes; e.g. 20 for a smoke test
 max.retries <- 3                                                    # stop retrying genes that keep failing
+# Fold strategy: "random" = authors' patient-grouped random 10-fold CV (default);
+# "purity" = scored primary tumors only, folds = 10 contiguous bins of CPE tumor purity
+split.strategy <- Sys.getenv("GENEEXPLORE_SPLIT", "random")
+stopifnot(split.strategy %in% c("random", "purity"))
+run.tag <- if (split.strategy == "purity") ".purity" else ""        # keeps outputs from overwriting each other
 options(mc.cores = n.cores)
 # ---------------------------------------------------------------------------
 
@@ -36,6 +41,20 @@ load(paste(study,".data.Rdata", sep=""))
 load(paste("probe.per.promoter_",study,".Rdata", sep=""))
 sample.id<-colnames(data$meth)
 patient.id <- substr(sample.id, 1, 12)
+
+if (split.strategy == "purity") {
+  # CPE consensus purity (Aran et al. 2015, via TCGAbiolinks::Tumor.purity)
+  purity.tab <- read.csv(paste("purity_CPE_", study, ".csv", sep=""), stringsAsFactors=FALSE)
+  purity <- purity.tab$CPE[match(sample.id, substr(purity.tab$Sample.ID, 1, 15))]
+  keep <- substr(sample.id, 14, 15) == "01" & !is.na(purity)    # drop normals, metastases, unscored tumors
+  cat("purity split: keeping", sum(keep), "of", length(keep), "samples\n")
+  data$meth <- data$meth[, keep]
+  data$gene.exp <- data$gene.exp[, keep, drop=FALSE]
+  sample.id <- sample.id[keep]; patient.id <- patient.id[keep]; purity <- purity[keep]
+  stopifnot(!any(duplicated(patient.id)))                       # one tumor per patient, so bins can't split a patient
+  purity.foldid <- ceiling(rank(purity, ties.method="first") * 10 / length(purity))  # 1 = lowest purity
+  print(tapply(purity, purity.foldid, range))
+}
 
 dup.tf <- duplicated(patient.id)|duplicated(patient.id, fromLast=TRUE)
 dup.id <- patient.id[dup.tf]
@@ -92,6 +111,7 @@ fn.cv.R2 <- function(seq.num, k) {
     
     #foldids <- data.frame(sample.id=sample.id, mergy.foldid[match(patient.id, mergy.foldid$patient.id),])
     foldid <- mergy.foldid[match(patient.id, mergy.foldid$patient.id),"foldid"]
+    if (split.strategy == "purity") foldid <- purity.foldid
     
     
     x=apply(x,2,as.double)
@@ -127,7 +147,7 @@ fn.cv.R2 <- function(seq.num, k) {
     list(cv.fit=cv.fit, R2=R2)
     }, mc.cores=n.cores)
   #save(test.R2, file=paste("test.R2.GSE39004.m.meth.ngene=",length(test.R2),".testR2.Rdata",sep=""))
-  save(cv.R2.all.probe.result, file=paste("cv.R2.",study,".",c(enhancer.range/1000000),"M.expression.enet.0.5.m.meth.",k,"th.running.Rdata",sep=""))
+  save(cv.R2.all.probe.result, file=paste("cv.R2.",study,".",c(enhancer.range/1000000),"M.expression.enet.0.5.m.meth",run.tag,".",k,"th.running.Rdata",sep=""))
 }
 
 all.cv.R2 <- rep(NA,length(gene.list2))
@@ -142,7 +162,7 @@ while(length(seq.num) !=0 && k <= max.retries) {
   
   fn.cv.R2(seq.num, k)
   
-  load(paste("cv.R2.",study,".",c(enhancer.range/1000000),"M.expression.enet.0.5.m.meth.",k,"th.running.Rdata",sep=""))
+  load(paste("cv.R2.",study,".",c(enhancer.range/1000000),"M.expression.enet.0.5.m.meth",run.tag,".",k,"th.running.Rdata",sep=""))
   R2 <- unlist(lapply(cv.R2.all.probe.result, function(x) x$R2))
   cv.fits <-lapply(cv.R2.all.probe.result, function(x) x[1])
    
@@ -156,7 +176,7 @@ while(length(seq.num) !=0 && k <= max.retries) {
 all.cv.R2 <- all.cv.R2[!is.na(all.cv.R2)]
 #pred.gene.exp <- pred.gene.exp[!is.na(all.cv.R2), ]
 n <- ncol(data$meth)
-save(list=c('all.cv.R2', 'train.models'), file=paste("cv.R2.",study,".",c(enhancer.range/1000000),"M.expression.enet.0.5.m.meth.train.models.Rdata",sep="")) 
+save(list=c('all.cv.R2', 'train.models'), file=paste("cv.R2.",study,".",c(enhancer.range/1000000),"M.expression.enet.0.5.m.meth",run.tag,".train.models.Rdata",sep="")) 
 
 #fit <- train.models[[which(names(train.models) == "CHMP1B")]]
 
