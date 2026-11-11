@@ -17,6 +17,11 @@ max.retries <- 3                                                    # stop retry
 split.strategy <- Sys.getenv("GENEEXPLORE_SPLIT", "random")
 stopifnot(split.strategy %in% c("random", "purity"))
 run.tag <- if (split.strategy == "purity") ".purity" else ""        # keeps outputs from overwriting each other
+# Genes are trained and saved in chunks so memory stays bounded and an interrupted run resumes
+# from the last saved chunk (all 13,982 full cv.glmnet objects need ~16 GB if held at once).
+chunk.size  <- as.integer(Sys.getenv("GENEEXPLORE_CHUNK", "500"))
+# 1 = also save the full cv.glmnet object per gene (~1.1 MB each) to separate per-chunk files
+keep.full   <- Sys.getenv("GENEEXPLORE_KEEP_FULL", "0") == "1"
 options(mc.cores = n.cores)
 # ---------------------------------------------------------------------------
 
@@ -139,6 +144,7 @@ fn.cv.R2 <- function(seq.num, k) {
         R2 <- 0
       }
       fR2 <- if (split.strategy == "purity") fold.r2(cv.fit$fit.preval[,id], y, foldid) else NULL
+      best.fit <- cv.fit
     } else {
 
       sR2 <- rep(0, ny)
@@ -154,58 +160,84 @@ fn.cv.R2 <- function(seq.num, k) {
           sR2[i] <- 0
         }
         if (split.strategy == "purity") fR2.rows[[i]] <- fold.r2(cv.fit$fit.preval[,id], y.m, foldid)
+        if (i == 1 || sR2[i] > max(sR2[seq_len(i-1)])) best.fit <- cv.fit  # model of the reported row
 
       }
       R2 <- max(sR2)
       fR2 <- fR2.rows[[which.max(sR2)]]   # per-fold R^2 of the same row whose pooled R^2 is reported
     }
-    names(R2) <- sub.gene.list[curi]
-    list(cv.fit=cv.fit, R2=R2, fold.R2=fR2)
+    # Compact model: selected CpGs and weights at lambda.min (intercept included)
+    cf <- coef(best.fit, s="lambda.min")
+    nz <- which(cf[,1] != 0)
+    model <- list(lambda.min=best.fit$lambda.min, coef=setNames(cf[nz,1], rownames(cf)[nz]), n.probes=ncol(x))
+    list(R2=unname(R2), fold.R2=fR2, model=model, cv.fit=if (keep.full) best.fit else NULL)
     }, mc.cores=n.cores)
-  #save(test.R2, file=paste("test.R2.GSE39004.m.meth.ngene=",length(test.R2),".testR2.Rdata",sep=""))
-  save(cv.R2.all.probe.result, file=paste("cv.R2.",study,".",c(enhancer.range/1000000),"M.expression.enet.0.5.m.meth",run.tag,".",k,"th.running.Rdata",sep=""))
 }
 
-all.cv.R2 <- rep(NA,length(gene.list2))
-names(all.cv.R2) <- gene.list2
-train.models <- vector("list", length=length(gene.list2))
-names(train.models) <- gene.list2
-if (split.strategy == "purity") {
-  all.fold.R2 <- matrix(NA_real_, nrow=length(gene.list2), ncol=nfolds,
-                        dimnames=list(gene.list2, paste0("bin", 1:nfolds)))  # bin1 = lowest purity
-}
-seq.num <- 1: length(gene.list2)
+# ---- chunked training with checkpoints ----
+out.prefix <- paste("cv.R2.",study,".",c(enhancer.range/1000000),"M.expression.enet.0.5.m.meth",run.tag,
+                    if (max.genes > 0) paste0(".first", max.genes) else "", sep="")  # subset runs never overwrite full runs
+chunk.dir <- paste(out.prefix, ".chunks", sep="")
+dir.create(chunk.dir, showWarnings=FALSE)
+chunks <- split(seq_along(gene.list2), ceiling(seq_along(gene.list2) / chunk.size))
+cat("training", length(gene.list2), "genes in", length(chunks), "chunks of up to", chunk.size, "->", chunk.dir, "\n")
 
-k<-1
-while(length(seq.num) !=0 && k <= max.retries) {
-  print(paste(k,"th.running",sep=""))
-  
-  fn.cv.R2(seq.num, k)
-  
-  load(paste("cv.R2.",study,".",c(enhancer.range/1000000),"M.expression.enet.0.5.m.meth",run.tag,".",k,"th.running.Rdata",sep=""))
-  R2 <- unlist(lapply(cv.R2.all.probe.result, function(x) x$R2))
-  cv.fits <-lapply(cv.R2.all.probe.result, function(x) x[1])
-   
-  all.cv.R2[match(names(R2), names(all.cv.R2))] <- R2
-  train.models[match(names(R2), names(all.cv.R2))] <- cv.fits
-  if (split.strategy == "purity") {
-    ok <- !sapply(cv.R2.all.probe.result, function(x) is.null(x$fold.R2))
-    all.fold.R2[names(R2), ] <- do.call(rbind, lapply(cv.R2.all.probe.result[ok], function(x) x$fold.R2))
+for (ci in seq_along(chunks)) {
+  idx <- chunks[[ci]]
+  chunk.genes <- gene.list2[idx]
+  chunk.file <- file.path(chunk.dir, sprintf("chunk_%04d.Rdata", ci))
+  if (file.exists(chunk.file)) {                       # resume: skip chunks already saved
+    prev <- new.env(); load(chunk.file, envir=prev)
+    if (!identical(prev$chunk.genes, chunk.genes))
+      stop(chunk.file, " holds different genes (chunk size or gene list changed); delete ", chunk.dir, " to start over")
+    cat(sprintf("chunk %d/%d already saved, skipping\n", ci, length(chunks)))
+    next
   }
-  k <- k+1
-  seq.num <- which(is.na(all.cv.R2))
-  
+  res <- vector("list", length(idx))
+  todo <- seq_along(idx)
+  for (k in seq_len(max.retries)) {                    # retry genes whose worker errored
+    if (length(todo) == 0) break
+    out <- fn.cv.R2(idx[todo])
+    good <- !sapply(out, function(r) is.null(r) || inherits(r, "try-error"))
+    res[todo[good]] <- out[good]
+    todo <- todo[!good]
+  }
+  chunk.R2 <- setNames(sapply(res, function(r) if (is.null(r)) NA_real_ else r$R2), chunk.genes)
+  chunk.models <- setNames(lapply(res, function(r) r$model), chunk.genes)
+  chunk.fold.R2 <- if (split.strategy == "purity")
+    do.call(rbind, lapply(res, function(r) if (is.null(r)) rep(NA_real_, nfolds) else r$fold.R2)) else NULL
+  tmp <- paste(chunk.file, ".tmp", sep="")             # write then rename, so a crash never leaves a half-written chunk
+  save(chunk.genes, chunk.R2, chunk.models, chunk.fold.R2, file=tmp)
+  if (keep.full) {
+    chunk.full <- setNames(lapply(res, function(r) r$cv.fit), chunk.genes)
+    save(chunk.genes, chunk.full, file=file.path(chunk.dir, sprintf("full_%04d.Rdata", ci)))
+    rm(chunk.full)
+  }
+  file.rename(tmp, chunk.file)
+  cat(sprintf("chunk %d/%d saved: %d genes, %d failed, %s\n", ci, length(chunks), length(idx), length(todo), format(Sys.time())))
+  rm(res, out); invisible(gc())
 }
 
-all.cv.R2 <- all.cv.R2[!is.na(all.cv.R2)]
-#pred.gene.exp <- pred.gene.exp[!is.na(all.cv.R2), ]
+# ---- combine chunks into the final results file ----
+all.cv.R2 <- c(); train.models <- list(); fold.list <- list()
+for (ci in seq_along(chunks)) {
+  e <- new.env(); load(file.path(chunk.dir, sprintf("chunk_%04d.Rdata", ci)), envir=e)
+  all.cv.R2 <- c(all.cv.R2, e$chunk.R2)
+  train.models <- c(train.models, e$chunk.models)
+  if (split.strategy == "purity") fold.list[[ci]] <- e$chunk.fold.R2
+}
+ok <- !is.na(all.cv.R2)
+all.cv.R2 <- all.cv.R2[ok]
+train.models <- train.models[ok]   # per gene: lambda.min, coef (nonzero CpG weights + intercept), n.probes
 n <- ncol(data$meth)
 saved.objects <- c('all.cv.R2', 'train.models')
 if (split.strategy == "purity") {
-  all.fold.R2 <- all.fold.R2[names(all.cv.R2), , drop=FALSE]
+  all.fold.R2 <- do.call(rbind, fold.list)[ok, , drop=FALSE]
+  dimnames(all.fold.R2) <- list(names(all.cv.R2), paste0("bin", 1:nfolds))  # bin1 = lowest purity
   saved.objects <- c(saved.objects, 'all.fold.R2', 'purity.bin.range')
 }
-save(list=saved.objects, file=paste("cv.R2.",study,".",c(enhancer.range/1000000),"M.expression.enet.0.5.m.meth",run.tag,".train.models.Rdata",sep="")) 
+cat("finished:", sum(ok), "genes,", sum(!ok), "failed\n")
+save(list=saved.objects, file=paste(out.prefix, ".train.models.Rdata", sep=""))
 
 #fit <- train.models[[which(names(train.models) == "CHMP1B")]]
 
