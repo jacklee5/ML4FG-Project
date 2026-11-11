@@ -8,17 +8,29 @@ library(glmnet)
 #source("divide.data.r")
 study <- "BRCA"
 
+# ---- local run settings (added for running outside the authors' server) ----
+n.cores     <- as.integer(Sys.getenv("GENEEXPLORE_CORES", "4"))   # authors used 50; keep low on a 16 GB laptop
+max.genes   <- as.integer(Sys.getenv("GENEEXPLORE_MAX_GENES", "0")) # 0 = all genes; e.g. 20 for a smoke test
+max.retries <- 3                                                    # stop retrying genes that keep failing
+options(mc.cores = n.cores)
+# ---------------------------------------------------------------------------
+
 file <- paste("https://tcga.xenahubs.net/download/TCGA.",study,".sampleMap/HumanMethylation450.gz",sep="")
-download.file(file, paste("HumanMethylation450_",study,".gz", sep=""))
+options(timeout = 3600)
 library(R.utils)
-gunzip(paste("HumanMethylation450_",study,".gz", sep=""))
+if (!file.exists(paste("HumanMethylation450_",study, sep=""))) {
+  download.file(file, paste("HumanMethylation450_",study,".gz", sep=""), mode="wb")
+  gunzip(paste("HumanMethylation450_",study,".gz", sep=""))
+}
 file2 <- paste("https://tcga.xenahubs.net/download/TCGA.",study,".sampleMap/HiSeqV2.gz",sep="")
 
-download.file(file2, paste("HiSeqV2_",study,".gz", sep=""))
-gunzip(paste("HiSeqV2_",study,".gz", sep=""))
+if (!file.exists(paste("HiSeqV2_",study, sep=""))) {
+  download.file(file2, paste("HiSeqV2_",study,".gz", sep=""), mode="wb")
+  gunzip(paste("HiSeqV2_",study,".gz", sep=""))
+}
 
 source("read.data.preprocessing_function_infinite.r")
-data.processing(study)
+if (!file.exists(paste(study,".data.Rdata", sep=""))) data.processing(study)  # skip if already preprocessed
 
 load(paste(study,".data.Rdata", sep=""))
 load(paste("probe.per.promoter_",study,".Rdata", sep=""))
@@ -46,6 +58,7 @@ lambda.rule <- "lambda.min"
 #save(gene.list2, file="genome.list.Rdata")
 #save(gene.list2, file="gene.list2.Rdata")
 #gene.list2 <-gene.list2[1:20]
+if (max.genes > 0) gene.list2 <- gene.list2[seq_len(min(max.genes, length(gene.list2)))]
 enhancer.range=1e7
 library(parallel)
 fn.cv.R2 <- function(seq.num, k) {
@@ -112,7 +125,7 @@ fn.cv.R2 <- function(seq.num, k) {
     }
     names(R2) <- sub.gene.list[curi]
     list(cv.fit=cv.fit, R2=R2)
-    }, mc.cores=50)
+    }, mc.cores=n.cores)
   #save(test.R2, file=paste("test.R2.GSE39004.m.meth.ngene=",length(test.R2),".testR2.Rdata",sep=""))
   save(cv.R2.all.probe.result, file=paste("cv.R2.",study,".",c(enhancer.range/1000000),"M.expression.enet.0.5.m.meth.",k,"th.running.Rdata",sep=""))
 }
@@ -124,7 +137,7 @@ names(train.models) <- gene.list2
 seq.num <- 1: length(gene.list2)
 
 k<-1
-while(length(seq.num) !=0) {
+while(length(seq.num) !=0 && k <= max.retries) {
   print(paste(k,"th.running",sep=""))
   
   fn.cv.R2(seq.num, k)
