@@ -73,9 +73,23 @@ eda/            early data exploration
 ## How to reproduce
 
 **Data and large files are not in this repository** (they are multi-GB). They are in this Google Drive
-folder: **https://drive.google.com/drive/folders/1AkW6oPmtYY7f0LHLfL-KH3Zd2JJE9tR8**. It contains the processed data (`main_exp/data/`), the
-representations (`main_exp/reps/`), the elastic-net test predictions, and the original Xena downloads.
-Place them at the same relative paths. The foundation-model weights come from their authors:
+folder: **https://drive.google.com/drive/folders/1AkW6oPmtYY7f0LHLfL-KH3Zd2JJE9tR8**. It contains one
+archive, `ML4FG-Project-data.zip` (1.2 GB). Download it and unzip it in the repository root so the
+files land at the same relative paths:
+
+- `main_exp/data/`: the processed data every model starts from. `meth.f32` (873 samples × 395,505
+  probes, M-values), `Y.f32` (expression, 13,988 targets), `samples.csv` (patient, fold, split,
+  purity), `targets.csv`, `genes.csv`, `probes.csv`, and the MethylGPT-vocabulary beta values
+  (`mgpt_beta.f32` and its `mgpt_beta_*` files).
+- `main_exp/reps/`: the sample embeddings and PCs.
+- `main_exp/compare/`, `main_exp/results_*`, and the `fair_compare` summary tables: every result
+  table. The figures are made from these.
+- `fair_compare/enet_all_out` and `enet_val_out`: the elastic-net test and validation predictions.
+- `main_exp/cpgpt_ft/vm/`: the CpGPT2M fine-tuning results.
+
+The raw UCSC Xena downloads and `BRCA.data.Rdata` are not included. The Xena files are public.
+`geneEXPLORER/read.data.preprocessing_function_infinite.r` turns them into `BRCA.data.Rdata`, and
+`main_exp/export_data.R` then rebuilds `data/` from that file. The foundation-model weights come from their authors:
 MethylGPT v1.1.2 (`main_exp/external/methylgpt-1.1/`, see `main_exp/embed_mgpt.py`) and CpGPT
 (downloaded by `main_exp/cpgpt/embed_cpgpt.py`).
 
@@ -97,6 +111,7 @@ Figures and slides (they only read the result tables):
 
 ```bash
 main_exp/.venv/bin/python report/make_figs.py
+main_exp/.venv/bin/python report/make_figs_transformer.py
 cd main_exp && .venv/bin/python ../report/make_fig6_distance.py && .venv/bin/python ../report/make_fig7_blend.py
 main_exp/.venv/bin/python report/make_slides.py
 ```

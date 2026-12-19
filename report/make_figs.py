@@ -36,7 +36,7 @@ def panel(ax, s):
 # ---------------------------------------------------------------- Fig 1: overview cartoon
 def fig_overview():
     fig, ax = plt.subplots(figsize=(7.0, 2.5))
-    ax.set_xlim(-1.5, 101.5); ax.set_ylim(0, 36); ax.axis("off")
+    ax.set_xlim(-3, 104); ax.set_ylim(-1, 38.5); ax.axis("off")
 
     def box(x, y, w, h, text, col, fs=8, bold=False):
         ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0.3,rounding_size=1.2",
@@ -47,22 +47,22 @@ def fig_overview():
     def arrow(x0, y0, x1, y1):
         ax.annotate("", (x1, y1), (x0, y0), arrowprops=dict(arrowstyle="-|>", color=INK2, lw=1))
 
-    box(0, 13, 17, 10, "TCGA-BRCA\n873 samples\n450K methylation\n395,505 CpGs", C["other"], 7.5)
-    ax.text(8.5, 7.5, "split by patient\ntrain 612 / val 87 / test 174", ha="center", fontsize=6.8, color=INK2)
+    box(-1, 13, 19.5, 10, "TCGA-BRCA\n873 samples\n450K methylation\n395,505 CpGs", C["other"], 7.5)
+    ax.text(8.5, 7.0, "split by patient\ntrain 612 / val 87 / test 174", ha="center", fontsize=6.8, color=INK2)
     rows = [
         (29, "Local: elastic net on CpGs\nwithin ±10 Mb (geneEXPLORE)\nDeepMethyGene CNN (100 genes)", C["local"]),
         (20, "Global: top-k PCA of all CpGs\n(k = 10–500, fit on train)", C["pc"]),
         (11, "MethylGPT (frozen)\n2,048-d sample embedding", C["mgpt"]),
-        (2, "CpGPT: frozen 100M / 2M embedding\nor 2M fine-tuned end-to-end", C["cpgpt"]),
+        (2, "CpGPT: frozen 100M / 2M\nembedding, or 2M fine-tuned", C["cpgpt"]),
     ]
     for y, t, col in rows:
-        box(24, y, 34, 7, t, col, 7)
-        arrow(17.6, 18, 23.4, y + 3.5)
+        box(24, y, 34, 7, t, col, 6.8)
+        arrow(19.0, 18, 23.4, y + 3.5)
         arrow(58.6, y + 3.5, 63.4, 18)
-    box(64, 13, 16, 10, "ridge / MLP /\nlinear head\n(penalty on val)", C["other"], 7.5)
-    arrow(80.6, 18, 83.4, 18)
-    box(84, 13, 16, 10, "expression of\n13,982 genes\ntest $R^2$ per gene", C["other"], 7.5)
-    ax.text(92.5, 7.5, "which gene features\nexplain $R^2$?", ha="center", fontsize=6.8, color=INK2)
+    box(64, 13, 17, 10, "ridge / MLP /\nlinear head\n(penalty on val)", C["other"], 7.5)
+    arrow(81.6, 18, 84.4, 18)
+    box(85, 13, 18, 10, "expression of\n13,982 genes\ntest $R^2$ per gene", C["other"], 7.5)
+    ax.text(94, 7.0, "which gene features\nexplain $R^2$?", ha="center", fontsize=6.8, color=INK2)
     save(fig, "fig1_overview")
 
 
