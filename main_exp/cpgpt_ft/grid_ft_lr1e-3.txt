@@ -1,0 +1,2 @@
+ft_lr1e-3_wd0.01_s0 --mode ft --lr-enc 1e-3 --lr-head 1e-3 --wd 0.01 --max-epochs 100 --patience 10 --seed 0
+ft_lr1e-3_wd0.1_s0 --mode ft --lr-enc 1e-3 --lr-head 1e-3 --wd 0.1 --max-epochs 100 --patience 10 --seed 0

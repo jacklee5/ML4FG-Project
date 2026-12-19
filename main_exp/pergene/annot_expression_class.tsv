@@ -1,0 +1,5 @@
+expr_class	n_genes	enet	pc500	mgpt	ft	pc500_minus_enet	mgpt_minus_enet	ft_minus_enet
+high expr, stable	5296	0.4135	0.4161	0.3535	0.2178	0.0026	-0.0600	-0.1957
+high expr, variable	1695	0.5339	0.5274	0.4790	0.3627	-0.0065	-0.0549	-0.1711
+low expr, stable	1695	0.3479	0.3667	0.3115	0.1906	0.0188	-0.0365	-0.1573
+low expr, variable	5296	0.4517	0.4530	0.4133	0.3082	0.0014	-0.0384	-0.1435

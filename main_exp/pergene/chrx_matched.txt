@@ -1,0 +1,8 @@
+chrX genes 489  autosomal 13493
+chrX median window probes 1260, autosomal 2952
+chrX median dist_best 2.02e+06, autosomal 1.64e+06
+
+matched autosomal set: n=489  median window 1268  median dist 1.92e+06
+  chrX                 enet 0.321  pc500 0.421  mgpt 0.378   pc-enet +0.100  mgpt-enet +0.057
+  matched autosomes    enet 0.410  pc500 0.433  mgpt 0.386   pc-enet +0.023  mgpt-enet -0.025
+  all autosomes        enet 0.439  pc500 0.438  mgpt 0.387   pc-enet -0.000  mgpt-enet -0.052

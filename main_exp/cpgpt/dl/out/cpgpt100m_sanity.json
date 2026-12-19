@@ -1,0 +1,13 @@
+{
+ "shape": [
+  873,
+  512
+ ],
+ "finite": true,
+ "n_constant_dims": 0,
+ "mean_dim_std": 0.05344154313206673,
+ "mean_pairwise_row_corr": 0.9961617021032502,
+ "pc1_var_explained": 0.13433708250522614,
+ "n_normal": 85,
+ "auc_pc1_normal_vs_tumor": 0.6218274111675126
+}

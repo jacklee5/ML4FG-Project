@@ -1,0 +1,13 @@
+{
+ "n_genes": 13982,
+ "n_genes_with_promoter": 13982,
+ "n_promoter_rows": 13982,
+ "genes_without_promoter_row": [],
+ "n_probes_hg19_positions": 395505,
+ "n_probes_window_union": 395459,
+ "n_window_union_in_beta_matrix": 395459,
+ "n_train": 612,
+ "n_dropped_lt50pct_nonmissing": 0,
+ "var_rank1": 0.1255313487431076,
+ "var_rank5000": 0.061724524614638794
+}

@@ -1,0 +1,6 @@
+data/
+.venv/
+reps/
+__pycache__/
+.Renviron
+.venv*/

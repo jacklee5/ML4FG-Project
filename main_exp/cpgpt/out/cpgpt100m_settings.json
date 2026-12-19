@@ -1,0 +1,35 @@
+{
+ "n_samples": 873,
+ "n_probes_input_not_all_nan": 396065,
+ "n_probes_in_vocab": 395975,
+ "n_probes_in_vocab_with_location_and_dna_embedding": 395975,
+ "nan_fraction_kept": 0.0016848692314640585,
+ "datasaver_seconds": 0.1,
+ "processed_shape": [
+  873,
+  395975
+ ],
+ "n_params": 101785600,
+ "d_embedding": 512,
+ "n_layers": 32,
+ "embed_seconds": 550.8,
+ "model": "CpGPT-100M (large.ckpt, lucascamillomd/cpgpt-models)",
+ "cpgpt_version": "?",
+ "torch": "2.15.0+cu132",
+ "gpu": "NVIDIA L4",
+ "max_length": 10000,
+ "config_max_length": 20000,
+ "seed": 42,
+ "num_workers": 0,
+ "batch_size": 1,
+ "sorting_strategy": "sorted_chromosome",
+ "precision": "16-mixed",
+ "predict_mode": "forward",
+ "return_keys": [
+  "sample_embedding"
+ ],
+ "dna_llm": "nucleotide-transformer-v2-500m-multi-species",
+ "dna_context_len": 2001,
+ "sample_embedding_method": "cls",
+ "total_seconds": 627.4
+}

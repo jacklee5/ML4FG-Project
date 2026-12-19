@@ -1,0 +1,3 @@
+wall_seconds_100genes_4cores	100.4
+sum_secs_valselect	39.7
+sum_secs_cv18	325.3

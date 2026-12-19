@@ -1,0 +1,5 @@
+samples	n_samples	genes	n_genes	enet	pc500	mgpt	pc500_minus_enet	mgpt_minus_enet
+all test samples	174	autosome	13493	0.4386	0.4382	0.3865	-0.0005	-0.0521
+all test samples	174	chrX	489	0.3214	0.4210	0.3782	0.0996	0.0568
+female test only	171	autosome	13493	0.4380	0.4395	0.3894	0.0014	-0.0487
+female test only	171	chrX	489	0.3223	0.4217	0.3811	0.0993	0.0587

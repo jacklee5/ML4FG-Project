@@ -1,0 +1,6 @@
+outcome	gene	assoc	all
+enet	0.400	0.598	0.674
+mgpt	0.449	0.540	0.626
+mgpt_minus_enet	0.095	0.238	0.302
+pc500	0.448	0.531	0.623
+pc500_minus_enet	0.078	0.309	0.344

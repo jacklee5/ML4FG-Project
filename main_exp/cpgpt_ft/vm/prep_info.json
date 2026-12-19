@@ -1,0 +1,23 @@
+{
+ "config_max_length": 20000,
+ "config_sorting": "sorted_chromosome",
+ "dna_llm": "nucleotide-transformer-v2-500m-multi-species",
+ "dna_context_len": 2001,
+ "vocab_input_size": 1187190,
+ "window_union_size": 395459,
+ "window_union_in_vocab": 395434,
+ "window_union_in_vocab_with_dna_embedding": 395434,
+ "candidates_scanned_to_reach_5000": 5001,
+ "candidates_excluded_before_5000": 1,
+ "train_var_beta_max": 0.125531,
+ "train_var_beta_min": 0.0617233,
+ "nan_fraction": 0.0010870561282932418,
+ "n_cpgs_with_any_nan": 771,
+ "datasaver_seconds": 0.9,
+ "processed_shape": [
+  873,
+  5000
+ ],
+ "dataset_items_identical_loci": true,
+ "dataset_meth_equals_raw_beta": true
+}

@@ -1,0 +1,9 @@
+island_ctx	near	n_genes	enet	pc500	mgpt	mgpt_minus_enet
+Island	best CpG <100 kb	1689	0.4731	0.4203	0.3743	-0.0988
+Island	best CpG >100 kb	5445	0.4200	0.4383	0.3807	-0.0393
+OpenSea	best CpG <100 kb	657	0.4691	0.4217	0.3862	-0.0829
+OpenSea	best CpG >100 kb	1710	0.4176	0.4537	0.4089	-0.0087
+Shelf	best CpG <100 kb	104	0.4960	0.4348	0.3974	-0.0985
+Shelf	best CpG >100 kb	187	0.4221	0.4572	0.4083	-0.0138
+Shore	best CpG <100 kb	1127	0.4789	0.4203	0.3782	-0.1007
+Shore	best CpG >100 kb	3063	0.4238	0.4456	0.3913	-0.0325

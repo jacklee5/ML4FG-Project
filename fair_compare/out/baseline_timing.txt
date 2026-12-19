@@ -1,0 +1,5 @@
+purity	0.04
+pca	10.57
+ridge_pc10	0.04
+ridge_pc50	0.04
+ridge_pc200	0.10

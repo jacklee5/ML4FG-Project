@@ -1,0 +1,180 @@
+% Final report skeleton. Upload the whole report/ folder to Overleaf (pdfLaTeX).
+% Blue [bracketed] text = outline notes for you to replace with your own prose; delete \notes before submitting.
+% Course limits (solo): 3-5 pages incl. figures, 11-12 pt; references/appendix may go past the limit.
+% Figures: report/figs/ (regenerate with: main_exp/.venv/bin/python report/make_figs.py).
+\documentclass[conference,11pt]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{url}
+\newcommand{\note}[1]{{\color{blue}[#1]}}
+\newcommand{\todo}[1]{{\color{red}[TODO: #1]}}
+
+\begin{document}
+
+\title{Predicting tumor gene expression from DNA methylation: local models, global components and methylation foundation models}
+% \note{Old title promised transformers; the final story is a comparison. Alternatives:
+%  "Do methylation foundation models help predict tumor gene expression?"}
+
+\author{\IEEEauthorblockN{Jack Lee}
+\IEEEauthorblockA{\textit{Machine Learning for Functional Genomics} \\
+\textit{Columbia University}\\
+New York City, USA \\
+jl7748@columbia.edu}}
+
+\maketitle
+
+% ======================================================================
+\begin{abstract}
+\note{One paragraph, at most 1/3 page. Points, in order:
+(1) methylation predicts expression, but how much, and from where in the genome;
+(2) fair benchmark on TCGA-BRCA, 873 samples, patient-grouped split, 13{,}982 genes;
+(3) DeepMethyGene's reported gain came from weight carry-over leakage: on held-out samples it scores 0.366 vs elastic net 0.449 (100 genes);
+(4) 500 genome-wide PCs + ridge match the per-gene local elastic net (0.438 vs 0.435);
+(5) frozen embeddings from MethylGPT (0.386) and CpGPT (0.17--0.23) are worse than PCs of the same data; fine-tuned CpGPT2M reaches 0.266, no better than 10 PCs (0.267); (6) blending the local elastic net with global PCs reaches 0.477, beating geneEXPLORE by 0.042 on 91\% of genes, while adding MethylGPT on top of that adds nothing;
+(6) per gene, the local model wins when the most expression-correlated CpG is near the TSS, global PCs win when it is megabases away.}
+\end{abstract}
+
+% ======================================================================
+\section{Introduction}
+\note{Reuse midpoint paragraphs 1--4 (methylation--expression link by region; distal sites matter in tumors; mechanistic + cfDNA motivation; prior methods \cite{b4,b5,b6,b7,b8,b9}). Change future to past/present tense.}
+
+\note{Rewrite the last two paragraphs (transformers / "I will train") to match what was done:
+\begin{itemize}
+\item Methylation foundation models (MethylGPT \cite{b18}, CpGPT \cite{b19}) are pretrained on $\sim$150k profiles and give a per-sample embedding; open question: does that embedding carry expression information beyond simple unsupervised summaries?
+\item Contributions (list form is fine here):
+ (i) a fair, patient-grouped benchmark of geneEXPLORE, DeepMethyGene, PC baselines and two foundation models on the same 174 test samples;
+ (ii) evidence that DeepMethyGene's published accuracy reflects leakage;
+ (iii) global PCs match the local elastic net, frozen foundation-model embeddings do not, and end-to-end fine-tuning of CpGPT2M improves on its frozen embedding (0.207 $\to$ 0.266) but stays far below both;
+ (iv) a per-gene analysis of where local vs global methylation is predictive.
+\end{itemize}}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.92\textwidth]{figs/fig1_overview.pdf}
+  \caption{\note{Overview. All models predict expression of 13{,}982 genes from 450K methylation of the same patient-grouped split and are scored on the same 174 held-out samples. Local models use CpGs within $\pm$10\,Mb of each gene; global and foundation-model representations are one vector per sample shared by all genes, followed by a per-gene ridge, an MLP or a linear head.}}
+  \label{fig:overview}
+\end{figure*}
+
+% ======================================================================
+\section{Methods}
+\subsection{Data}
+\note{Reuse midpoint "Data" section, shortened: Xena TCGA-BRCA \cite{b21,b22}; 873 samples (783 primary tumors, 85 adjacent normals, 5 metastases; 790 patients, 77 matched pairs); geneEXPLORE preprocessing \cite{b4} (M-values, drop probes $>$20\% missing, REMP imputation \cite{b24}) $\to$ 395{,}505 probes; 13{,}982 genes with mean expression $>1$ and $\geq1$ promoter probe (6 genes have two expression rows; the row with higher validation $R^2$ is kept). CPE purity \cite{b23}. Move the midpoint data figures to an appendix or drop them.}
+
+\subsection{Split and evaluation}
+\note{geneEXPLORE's 10 patient-grouped folds (seed 1234), so a patient's tumor and normal are always in the same fold. Train = folds 1--7 (612 samples), validation = fold 8 (87), test = folds 9--10 (174: 157 tumors with CPE purity, 17 normals). Every hyperparameter is chosen on validation; test is scored once. Metric: per-gene squared Pearson correlation on test (as in \cite{b4,b5}); report mean, median and the number of genes on which a model beats a reference. Also report the 157 tumors alone, removing the easy tumor/normal variance. Don't quote Wilcoxon p-values for 13{,}982 genes (all tiny); quote mean differences and win counts.}
+
+\subsection{Models}
+\note{One short paragraph each; say clearly what is existing vs yours.
+\begin{itemize}
+\item \textbf{Elastic net (geneEXPLORE \cite{b4})}: per gene, glmnet $\alpha=0.5$ on all probes within $\pm$10\,Mb of the promoter (median 2{,}890 probes); $\lambda$ chosen on validation MSE. Refit by you on the fixed split (original used 10-fold CV).
+\item \textbf{DeepMethyGene \cite{b5}}: per-gene adaptive CNN, authors' architecture and training settings. Variant A = as published (trains on train+val, early-stops on test); B = corrected (trains on train, early-stops on val, restores best weights). Published 5-fold loop (C) carries one model's weights across folds. Run on 100 random genes (cost).
+\item \textbf{Global PCs (baseline suggested by the instructor)}: PCA of all 395{,}505 standardized probes fit on the 612 training samples only; $k\in\{10,50,250,500\}$. Control: PCA fit on all 873 samples (transductive).
+\item \textbf{MethylGPT \cite{b18}} v1.1.2, frozen: raw beta values on its 49{,}156-CpG vocabulary (49{,}020 present, 10\% missing) $\to$ 2{,}048-d embedding = 1{,}536 "MethylGPT factor scores" + 512-d encoder output; each sample embedded independently. The factor scores are a linear projection of the input CpGs onto a fixed loading matrix shipped with the weights (\texttt{api.py}, \texttt{factor\_scores}), i.e.\ a PCA-like decomposition fitted on the pretraining corpus, not an output of the transformer. Note that the v1.1.2 release differs from the architecture described in the preprint; we report the released package. \textbf{Pretraining overlap:} MethylGPT's released profile-split table lists 818 of our 873 samples (165 of the 174 test samples) in its pretraining training split, TCGA-BRCA being its largest TCGA group. Pretraining used methylation only (masked-value and profile-reconstruction objectives) and never saw gene expression, so this is not label leakage, but MethylGPT has seen the methylation profiles of nearly all our test samples while every other model here has not. The transductive PCA control below bounds the resulting advantage.
+\item \textbf{CpGPT \cite{b19}}, frozen: CpGPT100M (101M parameters, 512-d sample embedding) on one random subset of 10{,}000 probes per sample (its context limit), one pass, seed 42.
+\item \textbf{CpGPT2M fine-tuned (yours)}: the 2.5M-parameter model the CpGPT authors use for supervised tasks. Fixed input: probes within $\pm$10\,Mb of any target gene (395{,}459), of which the 5{,}000 with highest training-set beta variance (all in its vocabulary); identical inputs and order for every sample. Linear head 128 $\to$ 13{,}988 on the sample (CLS) embedding; MSE on standardized expression; AdamW, separate encoder/head learning rates, early stopping on validation. Grid (selected on validation MSE): encoder lr $\{10^{-4},3\cdot10^{-4},10^{-3}\}\times$ weight decay $\{0.01,0.1\}$, head lr $10^{-3}$, batch 16, bf16, $\le$100 epochs, patience 10; selected encoder lr $10^{-3}$, wd 0.01 (val MSE 0.741, epoch 27). Reported model: average of 3 seeds of that setting (val MSE 0.716). Frozen-head grid: head lr $\{10^{-3},3\cdot10^{-3},10^{-2}\}\times$ wd $\{0.01,0.1\}$, selected lr $10^{-3}$, wd 0.1. Compute: 3.4\,h on one L4 GPU. Controls: frozen encoder + same linear head; frozen embedding + ridge/MLP.
+\item \textbf{Heads}: ridge with a per-gene penalty from a log grid chosen on validation; one-hidden-layer MLP (256 units, shared across genes), dropout and weight decay chosen on validation.
+\end{itemize}}
+
+\subsection{Per-gene analysis}
+\note{For each gene, features from training samples only: expression mean and SD, tumor--normal effect size, $|r|$ with purity, number of promoter probes and CpG-island fraction, promoter methylation SD, number of probes in the window; and CpG--expression association: max $|r|$ over promoter probes, probes within 10\,kb, probes 1--10\,Mb away, number of window probes with $|r|>0.3$, distance from TSS to the most correlated probe. Gradient-boosted trees predict each per-gene outcome; 5-fold cross-validation grouped by chromosome; permutation importance on held-out folds.}
+
+% ======================================================================
+\section{Results}
+
+\subsection{DeepMethyGene's reported gain is leakage}
+\note{Midpoint: published loop gives 0.632 (50 genes), matching the paper's 0.640, because weights carry over between folds. On the 174 held-out samples (100 genes): elastic net 0.449, 200 PCs 0.431, DMG A 0.377, DMG B 0.366, purity only 0.042. Elastic net beats DMG B on 87/100 genes (Fig.~\ref{fig:dmg}). Keep it brief, as the instructor suggested.}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{figs/fig3_dmg.pdf}
+  \caption{\note{Same 100 genes, same 174 test samples. (a) Mean test $R^2$. (b) Per gene, elastic net vs corrected DeepMethyGene.}}
+  \label{fig:dmg}
+\end{figure}
+
+\subsection{Global components match the local model; frozen foundation models do not}
+\note{Fig.~\ref{fig:main}. Numbers (mean test $R^2$, 13{,}982 genes; all 174 / 157 tumors):
+\begin{itemize}
+\item elastic net 0.435 / 0.402; 500 PCs + ridge 0.438 / 0.400 (PCs better on 8{,}080 of 13{,}982 genes; mean difference +0.003).
+\item PC curve: 10 $\to$ 0.238, 50 $\to$ 0.356, 250 $\to$ 0.424, 500 $\to$ 0.438. Fitting PCA on all 873 samples is worse at $k\geq250$ (0.317, 0.206): high-$k$ components overfit noise, the train fit generalizes.
+\item MethylGPT factors + ridge 0.386 / 0.348 (beats elastic net on 4{,}365 genes). 500 PCs of the same 44{,}100 CpGs reach 0.431, so the limitation is the representation, not the CpG set. Encoder part alone: 0.17, i.e.\ below the fine-tuned CpGPT2M --- the transformer's own output is the weakest representation tested, and MethylGPT's advantage comes from its linear factor layer.
+\item \textbf{Pretraining overlap and its effect.} 165 of our 174 test samples are in MethylGPT's pretraining split (methylation only, no expression). The matched control is PCA fit on all 873 samples versus on the 612 training samples: at $k=50$ the two are indistinguishable (0.3638 vs 0.3643 mean $R^2$), and at $k\ge250$ the all-sample fit is clearly worse (0.317 vs 0.424 at 250). Unsupervised access to the test methylation profiles therefore buys nothing here, so the overlap is unlikely to explain MethylGPT's 0.386; it should still be stated, and MethylGPT compared against the transductive PC variants.
+\item CpGPT100M frozen: 0.169 ridge / 0.182 MLP. CpGPT2M frozen: 0.202 / 0.226 on 5{,}000 CpGs. CpGPT2M fine-tuned (3-seed average): mean 0.266, median 0.236 (157 tumors: 0.212). Frozen encoder + same linear head: 0.207 (single seed). Fine-tuned beats frozen-head on 12{,}827 genes (+0.059) and frozen CpGPT100M ridge on 13{,}406 (+0.098), but beats the elastic net on only 836 genes ($-0.168$) and PC500 ridge on 136 ($-0.171$); it ties 10 PCs + MLP (0.267).
+\item Interpretation for discussion: the CpGPT paper uses CpGPT100M embeddings only for unsupervised tasks and fine-tunes CpGPT2M for supervised ones; our frozen-embedding use was never claimed to work.
+\end{itemize}}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.92\textwidth]{figs/fig2_main.pdf}
+  \caption{\note{Mean test $R^2$ over 13{,}982 genes for selected models; left, all 174 test samples; right, the 157 test tumors with purity estimates. Dashed line: elastic net. Colors: local (blue), global PCs (orange), MethylGPT (green), CpGPT (purple). Full table in Appendix.}}
+  \label{fig:main}
+\end{figure*}
+
+\subsection{Where the pretrained models win, and what they add}
+\note{
+\begin{itemize}
+\item \textbf{They win on the same axis as the PCs, not a new one.} MethylGPT beats the elastic net on 4{,}365 of 13{,}982 genes (1{,}699 by $>0.05$) and 500 PCs on only 1{,}363; fine-tuned CpGPT2M beats the elastic net on 836 and the PCs on 136. The per-gene advantage over the elastic net correlates with the PC baseline's at Spearman $+0.87$ (MethylGPT) and $+0.67$ (CpGPT2M): they are a weaker version of what PCA already does, not a complementary view.
+\item \textbf{What they win on:} distance to the gene's most expression-correlated CpG ($\rho=+0.30$ MethylGPT, $+0.32$ CpGPT2M), i.e.\ genes whose signal is far from the TSS; and, secondarily, genes whose expression tracks purity ($+0.17$, $+0.24$) or differs tumor vs normal ($+0.11$, $+0.21$). They lose on genes with a strongly correlated CpG within 10\,kb ($-0.25$, $-0.21$) and on highly expressed genes. Promoter CpG-island status explains nothing ($|\rho|\le0.11$).
+\item \textbf{No niche of their own:} genes where a transformer beats BOTH baselines by $>0.05$ number 30 (MethylGPT) and 1 (CpGPT2M).
+\item Held-out-chromosome CV $R^2$ of the gap from gene features: 0.42 (CpGPT2M $-$ enet), 0.30 (MethylGPT $-$ enet), the association features doing most of the work.
+\end{itemize}}
+
+\subsection{Blending local and global predictions beats geneEXPLORE}
+\note{Fig.~\ref{fig:ensemble}. Blend $P = w\,\text{other} + (1-w)\,\text{enet}$; $w$ on a 0--1 grid in steps of 0.05, chosen by total VALIDATION MSE (fold 8, 87 samples); test scored once. The elastic net was refit to also emit validation predictions (identical test $R^2$ to the original run, max per-gene difference $0.0$).
+\begin{itemize}
+\item \textbf{Elastic net $+$ 500 PCs ($w=0.45$): mean test $R^2$ 0.477} vs 0.435 for the elastic net and 0.438 for the PCs --- $+0.042$ over the elastic net, better on 12{,}700 of 13{,}982 genes, worse by $>0.05$ on only 84. A plain 50/50 average does as well (0.478), so the gain does not depend on tuning.
+\item \textbf{Elastic net $+$ MethylGPT ($w=0.35$): 0.466, $+0.031$} --- MethylGPT scores only 0.386 alone, well below the elastic net, yet still adds signal in the blend. Local and global views are genuinely complementary.
+\item Elastic net $+$ fine-tuned CpGPT2M ($w=0.1$): 0.440, $+0.005$ --- negligible.
+\item \textbf{But MethylGPT is redundant given the PCs.} Three-way blend on the simplex selects $w = (0.55, 0.40, 0.05)$ for (enet, PC500, MethylGPT) and reaches 0.478, i.e.\ $+0.0005$ over the two-way blend. Consistent with the $+0.87$ correlation above.
+\item Per-gene weights were slightly worse than one global weight (0.476), as expected from 87 validation samples. Test-chosen oracle weights give 0.488, so validation selection captures most of the available gain.
+\item Caveat: all blends are evaluated on the same 174 test samples as everything else; the weight is one extra parameter fitted on validation.
+\end{itemize}}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{figs/fig5_ensemble.pdf}
+  \caption{\note{Blending the local elastic net with a global model. (a) Mean test $R^2$ against the weight placed on the second model; dots mark the weight selected on the validation samples; dashed line, the elastic net alone. (b) Per-gene test $R^2$ of the validation-selected elastic net $+$ 500-PC blend against the elastic net (13{,}982 genes, log-density).}}
+  \label{fig:ensemble}
+\end{figure}
+
+\subsection{Which genes favor local vs global methylation}
+\note{Fig.~\ref{fig:pergene}.
+\begin{itemize}
+\item Elastic net and 500-PC $R^2$ agree per gene (Fig.~\ref{fig:pergene}a) but differ by $>0.05$ on 7{,}276 genes (PCs better on 4{,}223, elastic net on 3{,}053).
+\item The difference follows where the signal is: when the most expression-correlated CpG lies within 10\,kb of the TSS, elastic net is better by 0.062 on average; when it lies 3--10\,Mb away, PCs are better by 0.033 (Fig.~\ref{fig:pergene}b; bins of 2{,}382 and 5{,}431 genes).
+\item What explains per-gene $R^2$: CpG--expression association features explain 0.60 of the variance in elastic-net $R^2$ on held-out chromosomes, gene properties 0.40, both 0.67 (Fig.~\ref{fig:pergene}c). Top: number of probes with $|r|>0.3$, max $|r|$ near the TSS, max distal $|r|$, expression mean and SD. Genes with large tumor--normal or purity-linked expression are easier for global models (Spearman 0.36 and 0.31 with PC $R^2$).
+\item Promoter CpG-island status and number of promoter probes explain almost nothing ($|\rho|\le0.04$).
+\end{itemize}}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.92\textwidth]{figs/fig4_pergene.pdf}
+  \caption{\note{(a) Per-gene test $R^2$, 500 PCs + ridge vs elastic net (13{,}982 genes, log-density). (b) Mean $R^2$ difference (PCs $-$ elastic net) by distance from the TSS to the probe most correlated with expression in training samples; bars are 95\% CI. (c) Variance in per-gene $R^2$ (or in the difference) explained by gradient-boosted trees on gene properties, CpG--expression association features or both, cross-validated by chromosome.}}
+  \label{fig:pergene}
+\end{figure*}
+
+% ======================================================================
+\section{Discussion}
+\note{Points to make:
+\begin{itemize}
+\item Expected: foundation-model embeddings would help. Found: genome-wide variance (500 PCs) is as good as the best local model, and frozen pretrained embeddings lose information that matters for expression. Likely reasons: pretraining objectives (reconstruct masked CpGs, age) on mostly blood GEO data compress away tumor-specific variation; MethylGPT's factors are fixed on other data, while PCs are fit to BRCA. Note this holds \emph{despite} MethylGPT having been pretrained on the methylation profiles of 165 of our 174 test samples --- an advantage no other model had, which still leaves it below PCs of the same CpGs.
+\item Local and global signals are complementary (Fig.~\ref{fig:pergene}b), and combining them delivers: a validation-weighted blend of the elastic net and 500 PCs reaches 0.477 against 0.435, the largest single gain in this study and larger than any gain from a pretrained model. The pretrained embeddings add nothing once the PCs are in the blend.
+\item Fine-tuning: supervision helps (+0.06 over the same frozen encoder) but the model ends at the level of 10 PCs. Likely limits: 5{,}000 CpGs out of 395k, a 128-d sample bottleneck, and 612 training samples for a 2.5M-parameter encoder. Caveat: the fine-tuned result is a 3-seed average, the frozen-head control one seed.
+\item What MethylGPT's result is really about: its usable representation (factor scores) is linear, its transformer output scores 0.17, and PCs of the same CpGs beat both. Together with the CpGPT results this is the paper's central claim: linear summaries of genome-wide methylation carry the expression signal; learned per-sample encoders lose it.
+\item Limitations: one cancer type; single split (174 test samples); DeepMethyGene on 100 genes only; one seed for CpGPT100M; squared Pearson ignores calibration.
+\item Next steps: a jointly fitted local+global model rather than a post-hoc blend; fine-tune MethylGPT; small transformer over nearby CpGs (instructor's stretch goal, not attempted).
+\end{itemize}}
+
+\section*{Code and data}
+\note{Link the public GitHub repo and a Google Drive folder with processed data (required by the guidelines).}
+
+\input{references}
+% \note{Add: CpGPT paper version used (bioRxiv v. Aug 2026), MethylGPT code/weights version, glmnet.}
+
+\appendix
+\note{Optional: full results table (main\_exp/compare/summary.tsv), PC sweep, midpoint data figures, purity-fold results from the midpoint.}
+
+\end{document}

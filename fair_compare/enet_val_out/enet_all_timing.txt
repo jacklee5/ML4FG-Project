@@ -1,0 +1,5 @@
+genes	13982
+failed	0
+cores	8
+wall_seconds_this_session	1790
+sum_fit_secs	9003

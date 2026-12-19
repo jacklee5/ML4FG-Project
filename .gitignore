@@ -10,3 +10,25 @@ geneEXPLORER/HiSeqV2_*
 .Rhistory
 .RData
 .DS_Store
+# DeepMethyGene: venv, exported data, results
+DeepMethyGene/.venv/
+DeepMethyGene/data/
+DeepMethyGene/results/
+DeepMethyGene/cloud_results/
+# EDA: venv
+eda/.venv/
+# Large or third-party files: kept off GitHub (see README, "Data and large files")
+main_exp/external/MethylGPT/
+main_exp/external/methylgpt-1.1/weights.pt
+main_exp/external/methylgpt-1.1/core.npz
+main_exp/cpgpt/input/
+main_exp/cpgpt_ft/vm/runs/*/*.npy
+fair_compare/*/enet_all_preds.tsv
+fair_compare/*/enet_all_valpreds.tsv
+*.pdf
+.claude/
+ML4FG projects.md
+Methylation foundation models for predicting gene expression in breast cancer.md
+__pycache__/
+AGENTS.md
+CLAUDE.md

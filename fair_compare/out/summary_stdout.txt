@@ -1,0 +1,28 @@
+test n = 174; tumor-with-purity test subset n = 157
+max |y| disagreement across sources 1.00e-06; DMG R2 recompute diff 5.3e-07; enet R2 recompute diff 2.1e-14
+
+== full test set (purity row = its subset value) ==
+         model  mean_R2  median_R2  wins_vs_enet_valselect  meandiff_vs_enet_valselect  wilcoxon_p_vs_enet_valselect  wins_vs_DMG_B  meandiff_vs_DMG_B  wilcoxon_p_vs_DMG_B
+         DMG_A   0.3767     0.3697                      17                    -0.07268                     2.606e-13             62            0.01043             0.004047
+         DMG_B   0.3663      0.362                      13                    -0.08311                     9.702e-15              0                  0                  NaN
+enet_valselect   0.4494     0.4509                       0                           0                           NaN             87            0.08311            9.702e-15
+     enet_cv18   0.4591     0.4756                      63                    0.009667                     0.0005354             89            0.09277            1.234e-15
+        purity    0.042    0.01365                       0                     -0.4074                     3.897e-18              2            -0.3243            9.602e-18
+          pc10   0.2497       0.26                       1                     -0.1997                     4.266e-18             11            -0.1166            2.917e-15
+          pc50     0.37     0.3899                      18                    -0.07936                     7.752e-13             49           0.003747               0.5728
+         pc200   0.4314     0.4608                      53                    -0.01797                        0.4311             80            0.06514            2.996e-10
+
+== tumor-with-purity test subset ==
+         model  mean_R2  median_R2  wins_vs_enet_valselect  meandiff_vs_enet_valselect  wilcoxon_p_vs_enet_valselect  wins_vs_DMG_B  meandiff_vs_DMG_B  wilcoxon_p_vs_DMG_B
+         DMG_A   0.3329     0.3232                      13                    -0.08053                     1.519e-13             61            0.01142             0.004367
+         DMG_B   0.3215     0.3184                      13                    -0.09195                     9.443e-15              0                  0                  NaN
+enet_valselect   0.4135     0.4245                       0                           0                           NaN             87            0.09195            9.443e-15
+     enet_cv18   0.4241     0.4388                      61                     0.01061                     0.0004415             88             0.1026            8.821e-16
+        purity    0.042    0.01365                       0                     -0.3715                     3.897e-18              2            -0.2795            1.294e-17
+          pc10    0.208     0.1856                       1                     -0.2055                     4.532e-18             13            -0.1135            1.851e-14
+          pc50    0.326     0.3274                      18                    -0.08747                     1.128e-12             49           0.004477               0.6303
+         pc200   0.3923     0.4079                      49                    -0.02116                        0.2452             78            0.07079            5.797e-10
+
+== sanity: 100/100 genes in geneEXPLORE CV table ==
+mean R2: geneEXPLORE 10-fold CV 0.4726, enet_valselect 0.4494, enet_cv18 0.4591
+mean diff valselect - cv10 -0.0232; Pearson r across genes 0.951 (valselect), 0.953 (cv18); wilcoxon p 1.11e-05

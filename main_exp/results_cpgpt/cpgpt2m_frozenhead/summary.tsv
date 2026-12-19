@@ -1,0 +1,2 @@
+rep	head	d	n_genes	n_targets	n_train	n_val	n_test	n_test_pur	mean_pearson2	median_pearson2	mean_cod	median_cod	mean_pearson2_pur	median_pearson2_pur	mean_cod_pur	seconds	genes_spec	info
+cpgpt2m_frozenhead	linear	128	13982	13988	612	87	174	157	0.20688	0.17502	0.19502	0.16583	0.15793	0.12417	0.14226	597.3	all	"{""runs"": [""cpgpt_ft/vm/runs/fh_lr1e-3_wd0.1_s0""], ""settings"": [{""mode"": ""frozenhead"", ""head"": ""linear"", ""lr_enc"": 0.0001, ""lr_head"": 0.001, ""wd"": 0.1, ""head_dropout"": 0.0, ""seed"": 0, ""best_epoch"": 449, ""best_val_mse"": 0.7866020202636719}]}"

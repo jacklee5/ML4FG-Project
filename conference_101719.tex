@@ -1,0 +1,111 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+\begin{document}
+
+\title{Predicting tumor gene expression from DNA methylation using transformer models}
+
+\author{\IEEEauthorblockN{Jack Lee}
+\IEEEauthorblockA{\textit{Machine Learning for Functional Genomics} \\
+\textit{Columbia University}\\
+New York City, USA \\
+jl7748@columbia.edu}}
+
+\maketitle
+
+\section{Introduction}
+
+DNA methylation is known to be associated with gene expression, but the nature of that association varies with genomic context. Methylation at promoters is generally associated with lower expression, methylation within gene bodies is often associated with higher expression, and methylation at enhancers and other distal elements shows context-dependent associations \cite{b1}. Because these links vary by region, a gene's expression cannot be read from any single region of its methylation.
+
+In tumors, the methylation most informative about expression often lies far from promoters. Methylation at distal enhancers predicts target-gene expression better than promoter methylation does \cite{b3}, and methylation at sites 10~Mb or more from a gene collectively outperforms promoter and gene-body methylation \cite{b4}. Yet existing predictors still explain only part of the variation in tumor expression \cite{b4,b5,b6,b7,b8,b9}, leaving room for models that better capture long-range dependencies.
+
+Predicting expression from methylation serves two broad goals. The first is mechanistic: an accurate model can be probed for the sites that drive its predictions, yielding testable hypotheses about methylation-linked regulation. For example, computationally demethylating a region could suggest which genes would be re-expressed under demethylating treatments such as azacitidine and decitabine \cite{b10}. The second is non-invasive profiling from cell-free DNA. Tumors shed DNA into the bloodstream, and their methylation can be measured from a blood draw, which can already be used to detect cancer and determine tissue of origin \cite{b11}. Predicted expression could extend these readouts from what a tumor is to what it is doing, such as which pathways are active and whether drug targets are expressed.
+
+Several methods have already been developed to predict expression from methylation, including regularized linear models \cite{b4}, convolutional networks \cite{b5}, feed-forward networks \cite{b6}, generative adversarial networks \cite{b7}, variational autoencoders \cite{b8}, and multi-omic transformers \cite{b9}. They have established that methylation carries substantial information about expression. Yet none explicitly represents where each site lies relative to the gene, or models how distant sites interact. These methods also offer little insight into why prediction accuracy varies so widely across genes, which limits what they reveal about methylation-linked regulation.
+
+Transformers are well suited to both gaps. Self-attention lets every site attend to every other, so a model can learn how distant sites interact; positional encodings can represent where each site lies relative to the gene; and attention patterns offer a starting point for asking which sites drive a prediction. These properties have made transformers a standard architecture for biological data. They have also recently been applied to methylation. MethylGPT is pretrained on about 150,000 methylation profiles and imputes missing values and predicts age and disease \cite{b18}. CpGPT adds sequence and positional context to each CpG token \cite{b19}.
+
+In this project, I will train transformer models that predict the expression of many genes jointly from methylation in tumors, exploring two approaches: building on embeddings from pretrained methylome transformers and training a transformer from scratch. Using paired methylation and RNA-seq profiles from 873 breast tumor and adjacent normal samples in The Cancer Genome Atlas (TCGA), I will compare against existing methods, such as geneEXPLORE \cite{b4} and DeepMethyGene \cite{b5}. I aim to show that modeling individual methylation sites and their long-range interactions improves prediction, and to identify which gene features make expression predictable. Such models could support inferring tumor expression from cell-free DNA and anticipating the effects of demethylating treatments.
+
+\section{Data}
+
+I use three TCGA breast cancer (BRCA) datasets~\cite{b21}, downloaded from the UCSC Xena hub~\cite{b22}, which merges TCGA's per-sample files into one matrix per assay:
+\begin{itemize}
+    \item \textbf{DNA methylation (features):} Illumina 450K array, measuring methylation at 485,577 CpG sites in 888 samples, yielding one beta value per site.
+    \item \textbf{RNA-seq gene expression (labels):} Illumina HiSeq read counts for 20,530 genes in 1,218 samples.
+    \item \textbf{Tumor purity (covariate):} the CPE estimate of the fraction of cancer cells in each tumor sample~\cite{b23}, available for 776 of the tumors I use.
+\end{itemize}
+I take the 873 samples profiled by both assays: 783 primary tumors, 85 adjacent normals and 5 metastases from 790 patients (77 patients contribute a matched tumor--normal pair).
+
+I reuse the preprocessing from geneEXPLORE~\cite{b4}, which DeepMethyGene~\cite{b5} also uses. Beta values are converted to M-values, $\log_2(\beta/(1-\beta))$. Of the 485,577 probes, 90,072 with missing values in more than 20\% of samples are dropped, and the remaining missing values are imputed with REMP~\cite{b24}. This leaves 395,505 CpG probes. The prediction targets are the 13,982 genes with mean expression above 1 and at least one probe in their 2\,kb promoter. Each gene's features are all CpGs within a given range of its promoter.
+
+The distribution of M-values is bimodal, but Infinium I and II probes differ in shape (Fig.~\ref{fig:dist}a). The mean expression per gene peaks near 9--10 with a long low-expression tail (Fig.~\ref{fig:dist}b). Fig.~\ref{fig:dist}c shows how many CpG sites each gene has within $\pm$10\,Mb. Most have fewer than 5,000 probes in range, but some have far more ($>$14,000).
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=\textwidth]{fig_data_distributions.png}
+    \caption{(a) M-value density of 40,000 random CpGs by Infinium probe type. (b) Mean expression of the 13,982 target genes. (c) Number of CpG features per gene within $\pm$10\,Mb of its promoter; dashed line = sample size.}
+    \label{fig:dist}
+\end{figure*}
+
+In both assays the first principal component separates normal from tumor samples: methylation PC1 explains 26\% of the variance in the 20,000 most variable CpGs and expression PC1 explains 13\%. Within tumors, expression PC1 tracks purity ($r = 0.54$). The leading methylation and expression components are correlated ($r = 0.63$ for PC1), so both data types share genome-wide axes of tissue composition (Fig.~\ref{fig:pca}).
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=0.85\textwidth]{fig_data_pca.png}
+    \caption{PCA of the 873 samples. (a) Methylation, 20,000 most variable CpGs (M-values). (b) Expression, 17,113 genes. (c) Methylation PC1 against expression PC1. Tumor and metastatic samples are colored by CPE tumor purity and normal samples are orange.}
+    \label{fig:pca}
+\end{figure*}
+
+\section{Methods}
+
+I ran two existing methods as baselines. geneEXPLORE~\cite{b4} fits an elastic-net regression for each gene on all CpG probes within $\pm$10\,Mb of its promoter, and I ran it on all 13,982 genes. DeepMethyGene~\cite{b5} replaces the linear model with a per-gene convolutional network. It is far more expensive, so I ran it on a random sample of genes. As a reference, I also fit a linear regression of each gene's expression on tumor purity alone.
+
+I also changed how the data are split. Besides geneEXPLORE's original random 10-fold split over all 873 samples, I evaluated geneEXPLORE on the 776 primary tumors that have a purity estimate, split into 10 folds by purity so that each test fold contains tumors outside the training purity range. A control run used the same tumors with random folds. For DeepMethyGene, I first reproduced the authors' 5-fold cross-validation, which carries model weights from one fold to the next, on a random sample of 50 genes. I then evaluated it on 100 randomly sampled genes with a single train/validation/test split.
+
+\section{Preliminary Results}
+
+My geneEXPLORE run reproduces its published accuracy: with random folds, mean $R^2$ across genes is 0.456, close to the 0.449 reported in~\cite{b5}. On tumors only, it falls to 0.430 with random folds and 0.425 with purity folds. So a modest part of its accuracy comes from telling normal samples apart from tumors, which adds easy-to-predict variation. In contrast, switching to purity folds does not affect performance much, meaning the model generalizes to tumors whose purity lies outside its training range. Additionally, based on the results of the simple purity-based linear model, purity alone explains little expression (mean $R^2$ 0.04).
+
+With the authors' own cross-validation loop, DeepMethyGene reaches a mean $R^2$ of 0.632 on 50 genes, matching their reported $R^2$ of 0.640~\cite{b5} and well above geneEXPLORE's 0.458 on the same genes. However, the loop carries one model's weights from fold to fold, so from the second fold on, the model has already been trained on the samples it is tested on, which inflates the reported accuracy. On a held-out test set, DeepMethyGene reaches only 0.366, below geneEXPLORE's 0.473 on the same 100 genes (scored by its own cross-validation), and it beats geneEXPLORE on only 10 of them (Table~\ref{tab:results}).
+
+\begin{table*}[t]
+    \centering
+    \caption{Mean $R^2$ across genes for each model and evaluation.}
+    \label{tab:results}
+    \begin{tabular}{llll}
+        \hline
+        \textbf{Model} & \textbf{Samples} & \textbf{Folds} & \textbf{Mean $R^2$} \\
+        \hline
+        geneEXPLORE & 873 (incl.\ normals) & Random & 0.456 \\
+        geneEXPLORE & 776 tumors & Random & 0.430 \\
+        geneEXPLORE & 776 tumors & Purity & 0.425 \\
+        Purity only & 776 tumors & Purity & 0.039 \\
+        DeepMethyGene, as published (50 genes) & 873 & Random 5-fold, weights carried over & 0.632 \\
+        DeepMethyGene, corrected (100 genes) & 873 (174 test) & Single split & 0.366 \\
+        geneEXPLORE, same 100 genes & 873 (incl.\ normals) & Random & 0.473 \\
+        \hline
+    \end{tabular}
+\end{table*}
+\section{Next Steps}
+
+So far, I have focused on evaluating two existing models for this task, geneEXPLORE and DeepMethyGene. I also spent time understanding the biology and related work, and found a few more similar models, such as TDimpute and OmiTrans. While I probably will not have time to fully run them myself, I want to look into how they are implemented and how they compare with geneEXPLORE.
+
+More importantly, I want to focus on getting the two pretrained methylome transformers (MethylGPT and CpGPT) working and trying to train an MLP on top of at least one.
+
+Based on the feedback on my proposal, I am not sure whether I will be able to train a transformer from scratch for this task, but I hope to try a few options there. One would be to limit the input to only nearby CpGs as suggested, and another would be to use only expression quantitative trait methylation sites (eQTMs), as geneEXPLORE also explored.
+
+\section{Questions}
+
+I spent a lot of time getting DeepMethyGene to run, but once its data leakage is fixed it does not improve on geneEXPLORE, despite the authors' claims. Should I still include it in the final report?
+
+\input{references}
+
+\end{document}

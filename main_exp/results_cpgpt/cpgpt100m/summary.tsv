@@ -1,0 +1,2 @@
+rep	head	d	n_genes	n_targets	n_train	n_val	n_test	n_test_pur	mean_pearson2	median_pearson2	mean_cod	median_cod	mean_pearson2_pur	median_pearson2_pur	mean_cod_pur	seconds	genes_spec	info
+cpgpt100m	lasso	512	13982	13988	612	87	174	157	0.15663	0.1233	0.13499	0.10562	0.10546	0.076591	0.079361	4268.9	all	"{""alpha_median"": 0.040035399889045115, ""nonzero_median"": 38.0, ""nonzero_mean"": 47.581069488132684, ""n_alphas"": 20, ""tol"": 0.001, ""max_iter"": 2000, ""all_zero_frac"": 0.036888761795824995}"

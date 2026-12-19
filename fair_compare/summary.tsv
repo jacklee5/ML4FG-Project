@@ -1,0 +1,9 @@
+model	mean_R2	median_R2	wins_vs_enet_valselect	meandiff_vs_enet_valselect	wilcoxon_p_vs_enet_valselect	wins_vs_DMG_B	meandiff_vs_DMG_B	wilcoxon_p_vs_DMG_B
+DMG_A	0.3767	0.3697	17	-0.07268	2.606e-13	62	0.01043	0.004047
+DMG_B	0.3663	0.362	13	-0.08311	9.702e-15	0	0	
+enet_valselect	0.4494	0.4509	0	0		87	0.08311	9.702e-15
+enet_cv18	0.4591	0.4756	63	0.009667	0.0005354	89	0.09277	1.234e-15
+purity	0.042	0.01365	0	-0.4074	3.897e-18	2	-0.3243	9.602e-18
+pc10	0.2497	0.26	1	-0.1997	4.266e-18	11	-0.1166	2.917e-15
+pc50	0.37	0.3899	18	-0.07936	7.752e-13	49	0.003747	0.5728
+pc200	0.4314	0.4608	53	-0.01797	0.4311	80	0.06514	2.996e-10

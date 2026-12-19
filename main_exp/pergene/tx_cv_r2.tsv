@@ -1,0 +1,6 @@
+outcome	all	assoc	gene
+ft_minus_enet	0.416	0.293	0.236
+ft_minus_pc500	0.263	0.123	0.225
+mgpt_minus_enet	0.302	0.238	0.095
+mgpt_minus_pc500	0.118	0.049	0.099
+pc500_minus_enet	0.344	0.309	0.078

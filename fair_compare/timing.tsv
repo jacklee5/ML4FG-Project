@@ -1,0 +1,9 @@
+model_family	hardware	seconds_100genes	extrapolated_13982_genes	notes
+enet (valselect + cv18, R glmnet)	M-series laptop, 4 forked cores	100 wall	~3.9 h wall on 4 cores	per-gene CPU: valselect 39.7 s total (0.4 s/gene), cv18 325 s total (3.3 s/gene); excludes 11 s to load BRCA.data.Rdata
+enet_valselect only	1 core	39.7 CPU	~1.5 h CPU	single glmnet path + val predict
+enet_cv18 only	1 core	325 CPU	~12.6 h CPU (~3.2 h on 4 cores)	9 path fits per gene (8 folds + full)
+genome-wide PCA (train only)	laptop, 4 BLAS threads	10.6	~15 s once (485k probes)	one-time; needs full-genome meth matrix
+ridge on top-k PCs (k=10/50/200)	laptop	0.04/0.04/0.10	< 20 s	single multi-output solve for all genes
+purity OLS	laptop	0.04	< 1 s	vectorized over genes
+DMG_A	cloud GPU (cuda, bf16)	14874	~578 GPU-h (~24 GPU-days)	from seconds column of dmg_bf16.tsv
+DMG_B	cloud GPU (cuda, bf16)	12382	~481 GPU-h (~20 GPU-days)	from seconds column of dmg_bf16.tsv

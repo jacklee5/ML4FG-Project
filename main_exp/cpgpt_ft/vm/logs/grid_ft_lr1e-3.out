@@ -1,0 +1,4 @@
+Tue Dec 15 06:12:30 UTC 2026 START ft_lr1e-3_wd0.01_s0 --mode ft --lr-enc 1e-3 --lr-head 1e-3 --wd 0.01 --max-epochs 100 --patience 10 --seed 0
+Tue Dec 15 07:39:07 UTC 2026 END ft_lr1e-3_wd0.01_s0 0.7407341003417969 27 5193.6
+Tue Dec 15 07:39:07 UTC 2026 START ft_lr1e-3_wd0.1_s0 --mode ft --lr-enc 1e-3 --lr-head 1e-3 --wd 0.1 --max-epochs 100 --patience 10 --seed 0
+Tue Dec 15 08:20:28 UTC 2026 END ft_lr1e-3_wd0.1_s0 0.7663683891296387 24 2477.6

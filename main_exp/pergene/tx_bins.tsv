@@ -1,0 +1,101 @@
+outcome	var	bin	mean	n
+mgpt_minus_enet	dist_best	<10 kb	-0.1024	2382
+mgpt_minus_enet	dist_best	10-100 kb	-0.0845	1195
+mgpt_minus_enet	dist_best	0.1-1 Mb	-0.0559	2471
+mgpt_minus_enet	dist_best	1-3 Mb	-0.0341	2503
+mgpt_minus_enet	dist_best	3-10 Mb	-0.0198	5431
+mgpt_minus_pc500	dist_best	<10 kb	-0.0403	2382
+mgpt_minus_pc500	dist_best	10-100 kb	-0.0471	1195
+mgpt_minus_pc500	dist_best	0.1-1 Mb	-0.0564	2471
+mgpt_minus_pc500	dist_best	1-3 Mb	-0.0559	2503
+mgpt_minus_pc500	dist_best	3-10 Mb	-0.0527	5431
+ft_minus_enet	dist_best	<10 kb	-0.2353	2382
+ft_minus_enet	dist_best	10-100 kb	-0.2180	1195
+ft_minus_enet	dist_best	0.1-1 Mb	-0.1787	2471
+ft_minus_enet	dist_best	1-3 Mb	-0.1520	2503
+ft_minus_enet	dist_best	3-10 Mb	-0.1307	5431
+ft_minus_pc500	dist_best	<10 kb	-0.1732	2382
+ft_minus_pc500	dist_best	10-100 kb	-0.1806	1195
+ft_minus_pc500	dist_best	0.1-1 Mb	-0.1792	2471
+ft_minus_pc500	dist_best	1-3 Mb	-0.1738	2503
+ft_minus_pc500	dist_best	3-10 Mb	-0.1637	5431
+pc500_minus_enet	dist_best	<10 kb	-0.0621	2382
+pc500_minus_enet	dist_best	10-100 kb	-0.0373	1195
+pc500_minus_enet	dist_best	0.1-1 Mb	0.0005	2471
+pc500_minus_enet	dist_best	1-3 Mb	0.0218	2503
+pc500_minus_enet	dist_best	3-10 Mb	0.0329	5431
+mgpt_minus_enet	purity_r	Q1	-0.0614	2797
+mgpt_minus_enet	purity_r	Q2	-0.0619	2796
+mgpt_minus_enet	purity_r	Q3	-0.0558	2796
+mgpt_minus_enet	purity_r	Q4	-0.0464	2796
+mgpt_minus_enet	purity_r	Q5	-0.0162	2797
+mgpt_minus_pc500	purity_r	Q1	-0.0566	2797
+mgpt_minus_pc500	purity_r	Q2	-0.0559	2796
+mgpt_minus_pc500	purity_r	Q3	-0.0533	2796
+mgpt_minus_pc500	purity_r	Q4	-0.0482	2796
+mgpt_minus_pc500	purity_r	Q5	-0.0427	2797
+ft_minus_enet	purity_r	Q1	-0.1883	2797
+ft_minus_enet	purity_r	Q2	-0.1945	2796
+ft_minus_enet	purity_r	Q3	-0.1843	2796
+ft_minus_enet	purity_r	Q4	-0.1654	2796
+ft_minus_enet	purity_r	Q5	-0.1089	2797
+ft_minus_pc500	purity_r	Q1	-0.1835	2797
+ft_minus_pc500	purity_r	Q2	-0.1885	2796
+ft_minus_pc500	purity_r	Q3	-0.1818	2796
+ft_minus_pc500	purity_r	Q4	-0.1672	2796
+ft_minus_pc500	purity_r	Q5	-0.1355	2797
+pc500_minus_enet	purity_r	Q1	-0.0048	2797
+pc500_minus_enet	purity_r	Q2	-0.0060	2796
+pc500_minus_enet	purity_r	Q3	-0.0025	2796
+pc500_minus_enet	purity_r	Q4	0.0018	2796
+pc500_minus_enet	purity_r	Q5	0.0265	2797
+mgpt_minus_enet	tn_effect	Q1	-0.0557	2797
+mgpt_minus_enet	tn_effect	Q2	-0.0581	2796
+mgpt_minus_enet	tn_effect	Q3	-0.0535	2796
+mgpt_minus_enet	tn_effect	Q4	-0.0503	2796
+mgpt_minus_enet	tn_effect	Q5	-0.0242	2797
+mgpt_minus_pc500	tn_effect	Q1	-0.0512	2797
+mgpt_minus_pc500	tn_effect	Q2	-0.0532	2796
+mgpt_minus_pc500	tn_effect	Q3	-0.0531	2796
+mgpt_minus_pc500	tn_effect	Q4	-0.0532	2796
+mgpt_minus_pc500	tn_effect	Q5	-0.0461	2797
+ft_minus_enet	tn_effect	Q1	-0.1872	2797
+ft_minus_enet	tn_effect	Q2	-0.1881	2796
+ft_minus_enet	tn_effect	Q3	-0.1814	2796
+ft_minus_enet	tn_effect	Q4	-0.1710	2796
+ft_minus_enet	tn_effect	Q5	-0.1136	2797
+ft_minus_pc500	tn_effect	Q1	-0.1827	2797
+ft_minus_pc500	tn_effect	Q2	-0.1832	2796
+ft_minus_pc500	tn_effect	Q3	-0.1810	2796
+ft_minus_pc500	tn_effect	Q4	-0.1740	2796
+ft_minus_pc500	tn_effect	Q5	-0.1356	2797
+pc500_minus_enet	tn_effect	Q1	-0.0045	2797
+pc500_minus_enet	tn_effect	Q2	-0.0050	2796
+pc500_minus_enet	tn_effect	Q3	-0.0004	2796
+pc500_minus_enet	tn_effect	Q4	0.0029	2796
+pc500_minus_enet	tn_effect	Q5	0.0220	2797
+mgpt_minus_enet	expr_sd	Q1	-0.0661	2797
+mgpt_minus_enet	expr_sd	Q2	-0.0500	2796
+mgpt_minus_enet	expr_sd	Q3	-0.0391	2796
+mgpt_minus_enet	expr_sd	Q4	-0.0341	2796
+mgpt_minus_enet	expr_sd	Q5	-0.0524	2797
+mgpt_minus_pc500	expr_sd	Q1	-0.0630	2797
+mgpt_minus_pc500	expr_sd	Q2	-0.0615	2796
+mgpt_minus_pc500	expr_sd	Q3	-0.0529	2796
+mgpt_minus_pc500	expr_sd	Q4	-0.0436	2796
+mgpt_minus_pc500	expr_sd	Q5	-0.0357	2797
+ft_minus_enet	expr_sd	Q1	-0.1951	2797
+ft_minus_enet	expr_sd	Q2	-0.1847	2796
+ft_minus_enet	expr_sd	Q3	-0.1664	2796
+ft_minus_enet	expr_sd	Q4	-0.1373	2796
+ft_minus_enet	expr_sd	Q5	-0.1578	2797
+ft_minus_pc500	expr_sd	Q1	-0.1920	2797
+ft_minus_pc500	expr_sd	Q2	-0.1961	2796
+ft_minus_pc500	expr_sd	Q3	-0.1803	2796
+ft_minus_pc500	expr_sd	Q4	-0.1469	2796
+ft_minus_pc500	expr_sd	Q5	-0.1412	2797
+pc500_minus_enet	expr_sd	Q1	-0.0031	2797
+pc500_minus_enet	expr_sd	Q2	0.0114	2796
+pc500_minus_enet	expr_sd	Q3	0.0138	2796
+pc500_minus_enet	expr_sd	Q4	0.0095	2796
+pc500_minus_enet	expr_sd	Q5	-0.0167	2797
