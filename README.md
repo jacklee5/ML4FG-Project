@@ -73,7 +73,7 @@ eda/            early data exploration
 ## How to reproduce
 
 **Data and large files are not in this repository** (they are multi-GB). They are in this Google Drive
-folder: **[GOOGLE DRIVE FOLDER LINK]**. It contains the processed data (`main_exp/data/`), the
+folder: **https://drive.google.com/drive/folders/1AkW6oPmtYY7f0LHLfL-KH3Zd2JJE9tR8**. It contains the processed data (`main_exp/data/`), the
 representations (`main_exp/reps/`), the elastic-net test predictions, and the original Xena downloads.
 Place them at the same relative paths. The foundation-model weights come from their authors:
 MethylGPT v1.1.2 (`main_exp/external/methylgpt-1.1/`, see `main_exp/embed_mgpt.py`) and CpGPT
